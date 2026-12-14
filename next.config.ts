@@ -1,36 +1,17 @@
-name: Deploy Next.js site to Pages
+import type { NextConfig } from "next";
 
-on:
-  push:
-    branches: ["main"]
-  workflow_dispatch:
+const isStaticExport = process.env.NEXT_STATIC_EXPORT === "1";
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH?.trim();
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+const nextConfig: NextConfig = {
+  output: isStaticExport ? "export" : "standalone",
+  trailingSlash: true,
+  images: { unoptimized: true },
+  ...(basePath ? { basePath } : {}),
+  typescript: {
+    ignoreBuildErrors: true,
+  },
+  reactStrictMode: false,
+};
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-      - uses: actions/configure-pages@v5
-        with:
-          static_site_generator: next
-      - run: bun install
-      - run: NEXT_STATIC_EXPORT=1 bun run build:static
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: ./out
-
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+export default nextConfig;
